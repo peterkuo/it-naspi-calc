@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="IT NASpI Unemployment — calculate Italy INPS NASpI monthly benefit (75% + 25% cap), duration (half of 4-year weeks, max 24 mo), and −3%/mo décalage offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="IT NASpI Unemployment">
+  <meta property="og:description" content="Calculate Italy INPS NASpI monthly benefit, eligible duration, and −3%/month décalage from month 6/8 offline.">
+  <title>IT NASpI Unemployment</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">IT NASpI Unemployment</strong>
+          <span class="region-badge" data-text="regionBadge">IT Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Initial monthly NASpI (gross)</span>
+        <span id="statusPill" class="status-pill" data-status="ok">75% + 25% formula</span>
+      </div>
+      <div class="hero-metric">
+        <output id="initialBenefitValue" dir="ltr">€1,228.36</output>
+        <span id="perMonthUnit" class="sub-unit" data-text="perMonth">/ mo</span>
+        <span id="totalApprox" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="durationLabel">Eligible duration</span>
+        <strong id="durationValue" class="num" dir="ltr">24.0 mo · 104 wks</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <div class="field-head">
+          <label for="wage" class="label" data-text="wageLabel">Avg. monthly taxable wage (EUR, last 4 yrs)</label>
+        </div>
+        <div class="preset-grid" role="group">
+          <button type="button" class="preset-btn" data-wage="1200" data-text="wagePreset1">€1,200</button>
+          <button type="button" class="preset-btn" data-wage="1600" data-text="wagePreset2">€1,600</button>
+          <button type="button" class="preset-btn" data-wage="2000" data-text="wagePreset3">€2,000</button>
+          <button type="button" class="preset-btn" data-wage="3200" data-text="wagePreset4">€3,200</button>
+        </div>
+        <div class="stepper">
+          <button id="wageDown" type="button" aria-label="-100">−100</button>
+          <input id="wage" type="number" inputmode="decimal" min="0" max="10000" step="50" value="2000">
+          <button id="wageUp" type="button" aria-label="+100">+100</button>
+        </div>
+        <input id="wageRange" type="range" min="400" max="4500" step="50" value="2000" aria-label="Average monthly taxable wage slider">
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="weeks" class="label" data-text="weeksLabel">Contributed weeks (last 4 yrs, max 208)</label>
+        </div>
+        <div class="preset-grid" role="group">
+          <button type="button" class="preset-btn" data-weeks="52" data-text="weeksPreset1">1 yr · 52w</button>
+          <button type="button" class="preset-btn" data-weeks="104" data-text="weeksPreset2">2 yrs · 104w</button>
+          <button type="button" class="preset-btn" data-weeks="156" data-text="weeksPreset3">3 yrs · 156w</button>
+          <button type="button" class="preset-btn" data-weeks="208" data-text="weeksPreset4">4 yrs · 208w</button>
+        </div>
+        <div class="stepper">
+          <button id="weeksDown" type="button" aria-label="-4">−4</button>
+          <input id="weeks" type="number" inputmode="numeric" min="0" max="208" step="1" value="208">
+          <button id="weeksUp" type="button" aria-label="+4">+4</button>
+        </div>
+        <input id="weeksRange" type="range" min="0" max="208" step="1" value="208" aria-label="Contributed weeks slider">
+        <small id="weeksHint" class="muted num"></small>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="field">
+          <span class="label" data-text="ageLabel">Age at application (décalage)</span>
+          <div class="mode-stack" role="group">
+            <button type="button" class="mode-btn" data-age="under55" data-text="ageUnder55">Under 55 (starts month 6)</button>
+            <button type="button" class="mode-btn" data-age="55plus" data-text="age55Plus">55 or older (starts month 8)</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label" data-text="yearLabel">INPS reference circular</span>
+          <div class="mode-stack" role="group">
+            <button type="button" class="mode-btn" data-year="2026" data-text="year2026">2026 (Threshold €1,456.72 · Cap €1,584.70)</button>
+            <button type="button" class="mode-btn" data-year="2025" data-text="year2025">2025 (Threshold €1,436.61 · Cap €1,562.82)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Monthly benefit &amp; −3% décalage schedule</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-full"></i><span data-text="legendFull">Full rate (100%)</span></span>
+          <span class="leg-item"><i class="swatch swatch-dec"></i><span data-text="legendDecalage">−3%/mo décalage</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="naspiSvg" viewBox="0 0 640 236" role="img" aria-label="Monthly NASpI payout and décalage chart"></svg>
+      </div>
+
+      <div class="inspect-bar">
+        <label for="inspectMonthRange" class="label" data-text="inspectMonthLabel">Inspect month</label>
+        <strong id="inspectMonthVal" class="num" dir="ltr">Month 6 · −3.0%</strong>
+      </div>
+      <input id="inspectMonthRange" type="range" min="1" max="24" step="1" value="6">
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span id="bdSelectedLabel">Month 6 gross</span>
+          <strong id="bdSelected" class="num accent-text" dir="ltr">€0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdDecalageStart">Décalage starts</span>
+          <strong id="bdDecalageStart" class="num" dir="ltr">Month 6</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdFinal">Final month rate</span>
+          <strong id="bdFinal" class="num" dir="ltr">€0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdTotal">Est. total gross</span>
+          <strong id="bdTotal" class="num" dir="ltr">€0.00</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; INPS Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="btn-secondary share-top">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+      <span data-text="share">Share</span>
+    </button>
+
+    <section class="help-section">
+      <h3 data-text="formulaHeading">Calculation Rules &amp; Official Constants (2025–2026)</h3>
+      <p data-text="formulaBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="it-naspi-calc.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=it-naspi-calc&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
