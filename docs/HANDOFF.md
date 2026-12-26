@@ -48,3 +48,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs it-naspi-calc
 - 本試算為稅前毛額（IRPEF 預扣與地區附加稅依個人條件而異），且 2025 年後若前 12 個月曾自願離職需留意 INPS 額外 13 週規定。
 - **下一步**：由常駐窗口「GH 發布員」依序執行 `gh repo create peterkuo/it-naspi-calc`、推送 `main`、啟用 Pages、並投遞 `directory-queue`（標註 `data-region="IT"` 與 `Beta` 標籤）。
 - 待未來轉正式版（移除 `Beta`）前補齊全 18 語系 UI 與 5 角色黑盒假人驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T23:19:14.323Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/it-naspi-calc（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/it-naspi-calc/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs it-naspi-calc --sync --queue` 投遞至 `webApps` 待合批收錄。
