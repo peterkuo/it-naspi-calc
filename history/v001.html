@@ -1,0 +1,1720 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="IT NASpI Unemployment — calculate Italy INPS NASpI monthly benefit (75% + 25% cap), duration (half of 4-year weeks, max 24 mo), and −3%/mo décalage offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="IT NASpI Unemployment">
+  <meta property="og:description" content="Calculate Italy INPS NASpI monthly benefit, eligible duration, and −3%/month décalage from month 6/8 offline.">
+  <title>IT NASpI Unemployment</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card {
+  gap: 10px;
+}
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="capped"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="ineligible"],
+.status-pill[data-status="zero"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+}
+
+#initialBenefitValue {
+  font-size: clamp(2.1rem, 7vw, 2.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-unit {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sub-metric {
+  font-size: 0.92rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+.accent-text { color: var(--accent) }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.preset-btn {
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 6px 6px;
+  min-height: 44px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.preset-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 56px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.two-col-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mode-stack {
+  display: grid;
+  gap: 6px;
+}
+
+.mode-btn {
+  font-size: 0.83rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  min-height: 46px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 1.25;
+  text-align: start;
+}
+
+.mode-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.swatch-full { background: var(--accent) }
+.swatch-dec { background: var(--warn) }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#naspiSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.inspect-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.92rem;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .two-col-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+.share-top {
+  width: 100%;
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">IT NASpI Unemployment</strong>
+          <span class="region-badge" data-text="regionBadge">IT Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Initial monthly NASpI (gross)</span>
+        <span id="statusPill" class="status-pill" data-status="ok">75% + 25% formula</span>
+      </div>
+      <div class="hero-metric">
+        <output id="initialBenefitValue" dir="ltr">€1,228.36</output>
+        <span id="perMonthUnit" class="sub-unit" data-text="perMonth">/ mo</span>
+        <span id="totalApprox" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="durationLabel">Eligible duration</span>
+        <strong id="durationValue" class="num" dir="ltr">24.0 mo · 104 wks</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <div class="field-head">
+          <label for="wage" class="label" data-text="wageLabel">Avg. monthly taxable wage (EUR, last 4 yrs)</label>
+        </div>
+        <div class="preset-grid" role="group">
+          <button type="button" class="preset-btn" data-wage="1200" data-text="wagePreset1">€1,200</button>
+          <button type="button" class="preset-btn" data-wage="1600" data-text="wagePreset2">€1,600</button>
+          <button type="button" class="preset-btn" data-wage="2000" data-text="wagePreset3">€2,000</button>
+          <button type="button" class="preset-btn" data-wage="3200" data-text="wagePreset4">€3,200</button>
+        </div>
+        <div class="stepper">
+          <button id="wageDown" type="button" aria-label="-100">−100</button>
+          <input id="wage" type="number" inputmode="decimal" min="0" max="10000" step="50" value="2000">
+          <button id="wageUp" type="button" aria-label="+100">+100</button>
+        </div>
+        <input id="wageRange" type="range" min="400" max="4500" step="50" value="2000" aria-label="Average monthly taxable wage slider">
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="weeks" class="label" data-text="weeksLabel">Contributed weeks (last 4 yrs, max 208)</label>
+        </div>
+        <div class="preset-grid" role="group">
+          <button type="button" class="preset-btn" data-weeks="52" data-text="weeksPreset1">1 yr · 52w</button>
+          <button type="button" class="preset-btn" data-weeks="104" data-text="weeksPreset2">2 yrs · 104w</button>
+          <button type="button" class="preset-btn" data-weeks="156" data-text="weeksPreset3">3 yrs · 156w</button>
+          <button type="button" class="preset-btn" data-weeks="208" data-text="weeksPreset4">4 yrs · 208w</button>
+        </div>
+        <div class="stepper">
+          <button id="weeksDown" type="button" aria-label="-4">−4</button>
+          <input id="weeks" type="number" inputmode="numeric" min="0" max="208" step="1" value="208">
+          <button id="weeksUp" type="button" aria-label="+4">+4</button>
+        </div>
+        <input id="weeksRange" type="range" min="0" max="208" step="1" value="208" aria-label="Contributed weeks slider">
+        <small id="weeksHint" class="muted num"></small>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="field">
+          <span class="label" data-text="ageLabel">Age at application (décalage)</span>
+          <div class="mode-stack" role="group">
+            <button type="button" class="mode-btn" data-age="under55" data-text="ageUnder55">Under 55 (starts month 6)</button>
+            <button type="button" class="mode-btn" data-age="55plus" data-text="age55Plus">55 or older (starts month 8)</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label" data-text="yearLabel">INPS reference circular</span>
+          <div class="mode-stack" role="group">
+            <button type="button" class="mode-btn" data-year="2026" data-text="year2026">2026 (Threshold €1,456.72 · Cap €1,584.70)</button>
+            <button type="button" class="mode-btn" data-year="2025" data-text="year2025">2025 (Threshold €1,436.61 · Cap €1,562.82)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Monthly benefit &amp; −3% décalage schedule</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-full"></i><span data-text="legendFull">Full rate (100%)</span></span>
+          <span class="leg-item"><i class="swatch swatch-dec"></i><span data-text="legendDecalage">−3%/mo décalage</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="naspiSvg" viewBox="0 0 640 236" role="img" aria-label="Monthly NASpI payout and décalage chart"></svg>
+      </div>
+
+      <div class="inspect-bar">
+        <label for="inspectMonthRange" class="label" data-text="inspectMonthLabel">Inspect month</label>
+        <strong id="inspectMonthVal" class="num" dir="ltr">Month 6 · −3.0%</strong>
+      </div>
+      <input id="inspectMonthRange" type="range" min="1" max="24" step="1" value="6">
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span id="bdSelectedLabel">Month 6 gross</span>
+          <strong id="bdSelected" class="num accent-text" dir="ltr">€0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdDecalageStart">Décalage starts</span>
+          <strong id="bdDecalageStart" class="num" dir="ltr">Month 6</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdFinal">Final month rate</span>
+          <strong id="bdFinal" class="num" dir="ltr">€0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdTotal">Est. total gross</span>
+          <strong id="bdTotal" class="num" dir="ltr">€0.00</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; INPS Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="btn-secondary share-top">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+      <span data-text="share">Share</span>
+    </button>
+
+    <section class="help-section">
+      <h3 data-text="formulaHeading">Calculation Rules &amp; Official Constants (2025–2026)</h3>
+      <p data-text="formulaBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=it-naspi-calc&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Italy-specific app: UI supports Italian (it) + English (en) only.
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "IT NASpI Unemployment",
+    "regionBadge": "IT Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & INPS Rules",
+    "close": "Close",
+    "heroLabel": "Initial monthly NASpI (gross)",
+    "perMonth": "/ mo",
+    "totalApprox": "Est. {total} total over {months} mo",
+    "ineligibleNote": "Requires at least 13 contributed weeks in the last 4 years",
+    "durationLabel": "Eligible duration",
+    "durationValue": "{months} mo · {weeks} wks",
+    "durationIneligible": "0 mo (under 13 wks)",
+    "statusCapped": "Capped at INPS max",
+    "statusExcess25": "75% + 25% formula",
+    "statusBase75": "75% base formula",
+    "statusZero": "Enter monthly wage",
+    "statusIneligible": "Under 13 wks (ineligible)",
+    "wageLabel": "Avg. monthly taxable wage (EUR, last 4 yrs)",
+    "wagePreset1": "€1,200",
+    "wagePreset2": "€1,600",
+    "wagePreset3": "€2,000",
+    "wagePreset4": "€3,200",
+    "weeksLabel": "Contributed weeks (last 4 yrs, max 208)",
+    "weeksPreset1": "1 yr · 52w",
+    "weeksPreset2": "2 yrs · 104w",
+    "weeksPreset3": "3 yrs · 156w",
+    "weeksPreset4": "4 yrs · 208w",
+    "weeksHint": "Half of contributed weeks = {wks} benefit wks (max 104 wks / 24 mo)",
+    "ageLabel": "Age at application (décalage)",
+    "ageUnder55": "Under 55 (starts month 6)",
+    "age55Plus": "55 or older (starts month 8)",
+    "yearLabel": "INPS reference circular",
+    "year2026": "2026 (Threshold €1,456.72 · Cap €1,584.70)",
+    "year2025": "2025 (Threshold €1,436.61 · Cap €1,562.82)",
+    "chartTitle": "Monthly benefit & −3% décalage schedule",
+    "legendFull": "Full rate (100%)",
+    "legendDecalage": "−3%/mo décalage",
+    "inspectMonthLabel": "Inspect month",
+    "inspectMonthMeta": "Month {m} · {pct}",
+    "inspectMonthFull": "Full 100%",
+    "inspectMonthReduced": "−{pct}% décalage",
+    "inspectPartial": " ({frac} mo)",
+    "bdSelected": "Month {m} gross",
+    "bdDecalageStart": "Décalage starts",
+    "bdDecalageMonth": "Month {m}",
+    "bdDecalageNone": "Not reached",
+    "bdFinal": "Final month rate",
+    "bdTotal": "Est. total gross",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local gross estimate only (INPS 2025–2026 statutory constants, before IRPEF withholding). Not official legal, tax, or Patronato advice.",
+    "formulaHeading": "Calculation Rules & Official Constants (2025–2026)",
+    "formulaBody": "Monthly NASpI equals 75% of your 4-year average monthly taxable wage up to the statutory threshold (2026: €1,456.72; 2025: €1,436.61), plus 25% of any excess, capped at the INPS ceiling (2026: €1,584.70; 2025: €1,562.82 gross, per Circolare INPS n. 4/2026 and n. 25/2025). Duration equals half the contributed weeks in the last 4 years (minimum 13 weeks; maximum 104 weeks / 24 months). The −3%/month compounded décalage starts in month 6 (under 55) or month 8 (55+). Actual payouts are subject to IRPEF tax; post-resignation claims from 2025 may also require 13 weeks after prior voluntary resignation.",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Built exclusively for Italy's INPS NASpI unemployment benefit (IT). All calculations run locally on your device with zero tracking or server uploads. Verify your official UNILAV/contributive extract on INPS or with a CAF/Patronato.",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "IT NASpI Estimate (INPS {year})\nAvg. monthly gross: {wage} · Contributed: {weeks} wks\nAge group: {age}\nMonth 1 gross: {initial}/mo · Duration: {months} mo ({benefitWeeks} wks)\nMonth {selMonth}: {selAmount} · Est. total gross: {total}"
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Calcolatore NASpI INPS",
+    "regionBadge": "Solo Italia (IT)",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida e regole INPS",
+    "close": "Chiudi",
+    "heroLabel": "NASpI mensile iniziale (lorda)",
+    "perMonth": "/ mese",
+    "totalApprox": "Totale stimato {total} in {months} mesi",
+    "ineligibleNote": "Servono almeno 13 settimane di contribuzione negli ultimi 4 anni",
+    "durationLabel": "Durata spettante",
+    "durationValue": "{months} mesi · {weeks} sett.",
+    "durationIneligible": "0 mesi (sotto 13 sett.)",
+    "statusCapped": "Al massimale INPS",
+    "statusExcess25": "Formula 75% + 25%",
+    "statusBase75": "Formula base 75%",
+    "statusZero": "Inserisci retribuzione",
+    "statusIneligible": "Sotto 13 sett. (non spettante)",
+    "wageLabel": "Retribuzione media mensile imponibile (€, ultimi 4 anni)",
+    "wagePreset1": "€ 1.200",
+    "wagePreset2": "€ 1.600",
+    "wagePreset3": "€ 2.000",
+    "wagePreset4": "€ 3.200",
+    "weeksLabel": "Settimane contribuite (ultimi 4 anni, max 208)",
+    "weeksPreset1": "1 anno · 52s",
+    "weeksPreset2": "2 anni · 104s",
+    "weeksPreset3": "3 anni · 156s",
+    "weeksPreset4": "4 anni · 208s",
+    "weeksHint": "Metà delle settimane contribuite = {wks} sett. di NASpI (max 104 sett. / 24 mesi)",
+    "ageLabel": "Età alla domanda (décalage)",
+    "ageUnder55": "Under 55 (dal 6° mese)",
+    "age55Plus": "55 anni o più (dall’8° mese)",
+    "yearLabel": "Circolare INPS di riferimento",
+    "year2026": "2026 (Soglia 1.456,72 € · Max 1.584,70 €)",
+    "year2025": "2025 (Soglia 1.436,61 € · Max 1.562,82 €)",
+    "chartTitle": "Andamento mensile e décalage −3%",
+    "legendFull": "Importo pieno (100%)",
+    "legendDecalage": "Décalage −3%/mese",
+    "inspectMonthLabel": "Ispeziona mese",
+    "inspectMonthMeta": "Mese {m} · {pct}",
+    "inspectMonthFull": "Pieno 100%",
+    "inspectMonthReduced": "−{pct}% décalage",
+    "inspectPartial": " ({frac} mese)",
+    "bdSelected": "Lordo mese {m}",
+    "bdDecalageStart": "Inizio décalage",
+    "bdDecalageMonth": "Mese {m}",
+    "bdDecalageNone": "Non applicato",
+    "bdFinal": "Ultimo mese",
+    "bdTotal": "Totale lordo stimato",
+    "copySummary": "Copia riepilogo",
+    "reset": "Azzera",
+    "copied": "Riepilogo copiato negli appunti.",
+    "copyFallback": "Copia non riuscita. Seleziona e copia dallo schermo.",
+    "resetDone": "Valori ripristinati.",
+    "undo": "Annulla",
+    "disclaimerShort": "Stima locale al lordo dell’IRPEF (costanti INPS 2025–2026). Non costituisce consulenza legale, fiscale o di Patronato.",
+    "formulaHeading": "Regole di calcolo e parametri ufficiali (2025–2026)",
+    "formulaBody": "La NASpI mensile è pari al 75% della retribuzione media mensile imponibile degli ultimi 4 anni fino alla soglia INPS (2026: 1.456,72 €; 2025: 1.436,61 €), più il 25% della quota eccedente, entro il massimale mensile lordo (2026: 1.584,70 €; 2025: 1.562,82 €, Circolari INPS n. 4/2026 e n. 25/2025). La durata è pari alla metà delle settimane contribuite negli ultimi 4 anni (minimo 13 settimane, massimo 104 settimane / 24 mesi). Il décalage composto del −3% mensile scatta dal 6° mese (under 55) o dall’8° mese (55+). Gli importi sono lordi (soggetti a IRPEF); dal 2025, dopo dimissioni volontarie nei 12 mesi precedenti, possono essere richieste 13 settimane di contribuzione.",
+    "regionHeading": "Ambito geografico e avvertenza",
+    "regionNotice": "Strumento dedicato esclusivamente all’indennità di disoccupazione INPS NASpI in Italia (IT). Tutti i calcoli avvengono in locale sul dispositivo senza invio di dati. Verifica l’estratto conto contributivo su INPS o presso un CAF/Patronato.",
+    "share": "Condividi",
+    "shareCopied": "Link copiato.",
+    "shareFailed": "Impossibile condividere o copiare il link.",
+    "moreApps": "Altre app di TaiOne ↗",
+    "moreAppsAria": "Altre app di TaiOne (si apre in una nuova scheda)",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "summaryTemplate": "Stima NASpI INPS ({year})\nRetribuzione media lorda: {wage} · Contributi: {weeks} sett.\nFascia età: {age}\n1° mese lordo: {initial}/mese · Durata: {months} mesi ({benefitWeeks} sett.)\nMese {selMonth}: {selAmount} · Totale lordo stimato: {total}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Italian INPS NASpI unemployment benefit calculation engine (2025 & 2026 circulars).
+// All monetary values are in EUR (gross, before IRPEF withholding).
+const NASPI_CONSTANTS = Object.freeze({
+  '2026': Object.freeze({
+    year: '2026',
+    threshold: 1456.72,
+    cap: 1584.70,
+    circular: 'Circolare INPS n. 4 del 28/01/2026'
+  }),
+  '2025': Object.freeze({
+    year: '2025',
+    threshold: 1436.61,
+    cap: 1562.82,
+    circular: 'Circolare INPS n. 25 del 29/01/2025'
+  })
+});
+
+const MIN_CONTRIBUTED_WEEKS = 13;
+const MAX_CONTRIBUTED_WEEKS = 208; // 4 years
+const MAX_BENEFIT_WEEKS = 104;     // 24 months
+const WEEKS_PER_MONTH = 52 / 12;   // 4.3333... weeks/month -> 104 wks = 24.0 mo
+const DECALAGE_RATE = 0.03;        // -3% per month
+
+function roundCents(value) {
+  return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+}
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeConfig(input = {}) {
+  const year = input.year === '2025' ? '2025' : '2026';
+  const avgGrossMonthly = roundCents(clampNumber(input.avgGrossMonthly, 0, 10000, 2000));
+  const contributedWeeks = Math.round(clampNumber(input.contributedWeeks, 0, MAX_CONTRIBUTED_WEEKS, 208));
+  const ageGroup = input.ageGroup === '55plus' ? '55plus' : 'under55';
+  const maxMonths = contributedWeeks >= MIN_CONTRIBUTED_WEEKS
+    ? Math.max(1, Math.ceil(Math.min(MAX_BENEFIT_WEEKS, contributedWeeks / 2) / WEEKS_PER_MONTH - 1e-9))
+    : 1;
+  const inspectMonth = Math.round(clampNumber(input.inspectMonth, 1, maxMonths, Math.min(6, maxMonths)));
+  return { year, avgGrossMonthly, contributedWeeks, ageGroup, inspectMonth };
+}
+
+function computeInitialMonthly(avgGrossMonthly, year = '2026') {
+  const cfgYear = NASPI_CONSTANTS[year] || NASPI_CONSTANTS['2026'];
+  const wage = Math.max(0, Number(avgGrossMonthly) || 0);
+  if (wage <= 0) {
+    return {
+      rawMonthly: 0,
+      initialMonthly: 0,
+      tier: 'zero',
+      capped: false,
+      constants: cfgYear
+    };
+  }
+  let rawMonthly;
+  let tier;
+  if (wage <= cfgYear.threshold) {
+    rawMonthly = wage * 0.75;
+    tier = 'base75';
+  } else {
+    rawMonthly = cfgYear.threshold * 0.75 + (wage - cfgYear.threshold) * 0.25;
+    tier = 'excess25';
+  }
+  const capped = rawMonthly > cfgYear.cap;
+  const initialMonthly = roundCents(Math.min(rawMonthly, cfgYear.cap));
+  if (capped) tier = 'capped';
+  return {
+    rawMonthly: roundCents(rawMonthly),
+    initialMonthly,
+    tier,
+    capped,
+    constants: cfgYear
+  };
+}
+
+function computeNaspiSchedule(input = {}) {
+  const config = normalizeConfig(input);
+  const { year, avgGrossMonthly, contributedWeeks, ageGroup } = config;
+  const base = computeInitialMonthly(avgGrossMonthly, year);
+  const eligible = contributedWeeks >= MIN_CONTRIBUTED_WEEKS;
+  const decalageStartMonth = ageGroup === '55plus' ? 8 : 6;
+
+  if (!eligible) {
+    return {
+      config,
+      eligible: false,
+      status: 'ineligible',
+      constants: base.constants,
+      tier: base.tier,
+      capped: base.capped,
+      rawMonthly: base.rawMonthly,
+      initialMonthly: base.initialMonthly,
+      durationWeeks: 0,
+      durationMonthsExact: 0,
+      decalageStartMonth,
+      decalageApplied: false,
+      schedule: [],
+      selectedEntry: null,
+      finalFullRate: 0,
+      totalGross: 0
+    };
+  }
+
+  const durationWeeks = Math.min(MAX_BENEFIT_WEEKS, contributedWeeks / 2);
+  const durationMonthsExact = durationWeeks / WEEKS_PER_MONTH;
+  const totalSlots = Math.min(24, Math.max(1, Math.ceil(durationMonthsExact - 1e-9)));
+
+  const schedule = [];
+  for (let m = 1; m <= totalSlots; m++) {
+    const inDecalage = m >= decalageStartMonth;
+    const steps = inDecalage ? (m - decalageStartMonth + 1) : 0;
+    const factor = steps > 0 ? Math.pow(1 - DECALAGE_RATE, steps) : 1;
+    const fullRate = roundCents(base.initialMonthly * factor);
+    const rem = durationMonthsExact - (m - 1);
+    const fraction = rem >= 0.9999 ? 1 : Math.max(0, rem);
+    const payout = roundCents(fullRate * fraction);
+    const reductionPct = roundCents((1 - factor) * 100);
+    schedule.push({
+      month: m,
+      fullRate,
+      payout,
+      factor,
+      fraction: roundCents(fraction),
+      reductionPct,
+      inDecalage
+    });
+  }
+
+  const totalGross = roundCents(schedule.reduce((sum, item) => sum + item.payout, 0));
+  const decalageApplied = schedule.some(item => item.inDecalage);
+  const finalEntry = schedule[schedule.length - 1];
+  const inspectIdx = Math.min(schedule.length - 1, Math.max(0, config.inspectMonth - 1));
+  const selectedEntry = schedule[inspectIdx];
+
+  let status = base.tier; // 'capped' | 'excess25' | 'base75' | 'zero'
+  if (avgGrossMonthly <= 0) status = 'zero';
+
+  return {
+    config: { ...config, inspectMonth: selectedEntry.month },
+    eligible: true,
+    status,
+    constants: base.constants,
+    tier: base.tier,
+    capped: base.capped,
+    rawMonthly: base.rawMonthly,
+    initialMonthly: base.initialMonthly,
+    durationWeeks,
+    durationMonthsExact: roundCents(durationMonthsExact),
+    decalageStartMonth,
+    decalageApplied,
+    schedule,
+    selectedEntry,
+    finalFullRate: finalEntry.fullRate,
+    totalGross
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    NASPI_CONSTANTS,
+    MIN_CONTRIBUTED_WEEKS,
+    MAX_CONTRIBUTED_WEEKS,
+    MAX_BENEFIT_WEEKS,
+    DECALAGE_RATE,
+    roundCents,
+    normalizeConfig,
+    computeInitialMonthly,
+    computeNaspiSchedule
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'it-naspi-calc.language';
+const stateKey = 'it-naspi-calc.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  year: '2026',
+  avgGrossMonthly: 2000,
+  contributedWeeks: 208,
+  ageGroup: 'under55',
+  inspectMonth: 6
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:it-naspi-calc:v001:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:it-naspi-calc:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:it-naspi-calc:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatEur(amount) {
+  const code = currentLang();
+  const locale = code === 'it' ? 'it-IT' : 'en-IE';
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(amount);
+}
+
+function formatNumber(amount, decimals = 1) {
+  const code = currentLang();
+  const locale = code === 'it' ? 'it-IT' : 'en-US';
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  }).format(amount);
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'it-naspi-calc', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:it-naspi-calc:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:it-naspi-calc:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const code = currentLang();
+    const t = messages[code];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = t.appTitle;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderChart(result) {
+  const svg = el('naspiSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 236;
+  const pad = { top: 24, right: 18, bottom: 28, left: 56 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const cap = result.constants.cap;
+  const maxVal = Math.max(1650, cap * 1.08);
+  const yOf = val => pad.top + (1 - Math.min(maxVal, Math.max(0, val)) / maxVal) * plotH;
+
+  const nodes = [];
+
+  // Horizontal gridlines (0, 400, 800, 1200, 1600 EUR)
+  for (let v = 0; v <= 1600; v += 400) {
+    const y = yOf(v);
+    nodes.push(svgEl('line', {
+      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
+      stroke: '#e2e0d5', 'stroke-width': 1
+    }));
+    nodes.push(svgEl('text', {
+      x: pad.left - 8, y: y + 4,
+      'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
+    }, '€' + v));
+  }
+
+  // Statutory monthly cap dashed line
+  const capY = yOf(cap);
+  nodes.push(svgEl('line', {
+    x1: pad.left, y1: capY, x2: W - pad.right, y2: capY,
+    stroke: '#a63429', 'stroke-width': 1.2, 'stroke-dasharray': '4 4', 'stroke-opacity': 0.7
+  }));
+  nodes.push(svgEl('text', {
+    x: W - pad.right, y: capY - 5,
+    'text-anchor': 'end', fill: '#a63429', 'font-size': 10.5, 'font-weight': 600
+  }, 'MAX ' + formatEur(cap)));
+
+  if (!result.eligible || !result.schedule.length) {
+    nodes.push(svgEl('text', {
+      x: pad.left + plotW / 2, y: pad.top + plotH / 2,
+      'text-anchor': 'middle', fill: '#a63429', 'font-size': 13, 'font-weight': 600
+    }, messages[currentLang()].statusIneligible));
+    svg.replaceChildren(...nodes);
+    return;
+  }
+
+  const slots = 24;
+  const gap = 4;
+  const barW = (plotW - gap * (slots - 1)) / slots;
+  const selectedMonth = result.selectedEntry?.month ?? 1;
+
+  for (let m = 1; m <= slots; m++) {
+    const x = pad.left + (m - 1) * (barW + gap);
+    const entry = result.schedule[m - 1];
+    if (entry) {
+      const topY = yOf(entry.fullRate);
+      const baseY = yOf(0);
+      const barH = Math.max(2, baseY - topY);
+      const isSelected = entry.month === selectedMonth;
+      const fill = entry.inDecalage ? '#9a5b13' : '#2f5746';
+      nodes.push(svgEl('rect', {
+        x: x.toFixed(1),
+        y: topY.toFixed(1),
+        width: barW.toFixed(1),
+        height: barH.toFixed(1),
+        rx: 3,
+        fill,
+        'fill-opacity': isSelected ? 1 : 0.78,
+        stroke: isSelected ? '#252f28' : 'none',
+        'stroke-width': isSelected ? 2 : 0
+      }));
+    } else {
+      // Inactive month slot placeholder
+      nodes.push(svgEl('rect', {
+        x: x.toFixed(1),
+        y: (yOf(0) - 3).toFixed(1),
+        width: barW.toFixed(1),
+        height: 3,
+        rx: 1.5,
+        fill: '#e2e0d5'
+      }));
+    }
+
+    if (m === 1 || m === 6 || m === 8 || m === 12 || m === 18 || m === 24) {
+      nodes.push(svgEl('text', {
+        x: (x + barW / 2).toFixed(1),
+        y: H - 8,
+        'text-anchor': 'middle',
+        fill: m === selectedMonth ? '#252f28' : '#5b665e',
+        'font-size': 10.5,
+        'font-weight': m === selectedMonth ? 700 : 500
+      }, 'M' + m));
+    }
+  }
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const result = computeNaspiSchedule(state);
+  state = result.config;
+
+  // Hero card
+  const pill = el('statusPill');
+  const statusMap = {
+    ineligible: ['ineligible', t.statusIneligible],
+    zero: ['zero', t.statusZero],
+    capped: ['capped', t.statusCapped],
+    excess25: ['ok', t.statusExcess25],
+    base75: ['ok', t.statusBase75]
+  };
+  const [statusAttr, statusText] = statusMap[result.status] || ['ok', t.statusExcess25];
+  pill.dataset.status = statusAttr;
+  pill.textContent = statusText;
+
+  el('initialBenefitValue').textContent = result.eligible ? formatEur(result.initialMonthly) : formatEur(0);
+  el('perMonthUnit').hidden = !result.eligible;
+
+  if (!result.eligible) {
+    el('totalApprox').textContent = t.ineligibleNote;
+    el('durationValue').textContent = t.durationIneligible;
+  } else {
+    el('totalApprox').textContent = t.totalApprox
+      .replace('{total}', formatEur(result.totalGross))
+      .replace('{months}', formatNumber(result.durationMonthsExact, 1));
+    el('durationValue').textContent = t.durationValue
+      .replace('{months}', formatNumber(result.durationMonthsExact, 1))
+      .replace('{weeks}', formatNumber(result.durationWeeks, result.durationWeeks % 1 ? 1 : 0));
+  }
+
+  // Preset & toggle active states
+  for (const btn of document.querySelectorAll('[data-wage]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.wage) === Math.round(state.avgGrossMonthly)));
+  }
+  for (const btn of document.querySelectorAll('[data-weeks]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.weeks) === state.contributedWeeks));
+  }
+  for (const btn of document.querySelectorAll('[data-age]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.age === state.ageGroup));
+  }
+  for (const btn of document.querySelectorAll('[data-year]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.year === state.year));
+  }
+
+  // Inputs sync
+  const wageInput = el('wage');
+  if (document.activeElement !== wageInput) wageInput.value = String(state.avgGrossMonthly);
+  el('wageRange').value = String(Math.min(4500, Math.max(400, state.avgGrossMonthly)));
+
+  const weeksInput = el('weeks');
+  if (document.activeElement !== weeksInput) weeksInput.value = String(state.contributedWeeks);
+  el('weeksRange').value = String(state.contributedWeeks);
+  const benefitWks = result.eligible ? formatNumber(result.durationWeeks, result.durationWeeks % 1 ? 1 : 0) : '0';
+  el('weeksHint').textContent = t.weeksHint.replace('{wks}', benefitWks);
+
+  // Month inspector & breakdown
+  const maxSlot = Math.max(1, result.schedule.length || 1);
+  const inspRange = el('inspectMonthRange');
+  inspRange.max = String(maxSlot);
+  inspRange.disabled = !result.eligible;
+  inspRange.value = String(state.inspectMonth);
+
+  if (result.eligible && result.selectedEntry) {
+    const sel = result.selectedEntry;
+    const pctText = sel.inDecalage
+      ? t.inspectMonthReduced.replace('{pct}', formatNumber(sel.reductionPct, 1))
+      : t.inspectMonthFull;
+    const partialNote = sel.fraction < 0.9999
+      ? t.inspectPartial.replace('{frac}', formatNumber(sel.fraction, 2))
+      : '';
+    el('inspectMonthVal').textContent = t.inspectMonthMeta
+      .replace('{m}', String(sel.month))
+      .replace('{pct}', pctText + partialNote);
+
+    el('bdSelectedLabel').textContent = t.bdSelected.replace('{m}', String(sel.month));
+    el('bdSelected').textContent = formatEur(sel.payout);
+    el('bdDecalageStart').textContent = result.decalageApplied
+      ? t.bdDecalageMonth.replace('{m}', String(result.decalageStartMonth))
+      : t.bdDecalageNone;
+    el('bdFinal').textContent = formatEur(result.finalFullRate);
+    el('bdTotal').textContent = formatEur(result.totalGross);
+  } else {
+    el('inspectMonthVal').textContent = '—';
+    el('bdSelectedLabel').textContent = t.bdSelected.replace('{m}', '1');
+    el('bdSelected').textContent = formatEur(0);
+    el('bdDecalageStart').textContent = t.bdDecalageNone;
+    el('bdFinal').textContent = formatEur(0);
+    el('bdTotal').textContent = formatEur(0);
+  }
+
+  renderChart(result);
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-wage]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, avgGrossMonthly: Number(btn.dataset.wage) });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-weeks]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, contributedWeeks: Number(btn.dataset.weeks) });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-age]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, ageGroup: btn.dataset.age });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-year]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, year: btn.dataset.year });
+    saveState();
+    render();
+  };
+}
+
+function updateWage(next) {
+  state = normalizeConfig({ ...state, avgGrossMonthly: next });
+  saveState();
+  render();
+}
+
+el('wageDown').onclick = () => updateWage(state.avgGrossMonthly - 100);
+el('wageUp').onclick = () => updateWage(state.avgGrossMonthly + 100);
+el('wage').oninput = () => {
+  const v = Number(el('wage').value);
+  if (Number.isFinite(v) && v >= 0) updateWage(v);
+};
+el('wage').onblur = () => { el('wage').value = String(state.avgGrossMonthly); };
+el('wageRange').oninput = () => updateWage(Number(el('wageRange').value));
+
+function updateWeeks(next) {
+  state = normalizeConfig({ ...state, contributedWeeks: next });
+  saveState();
+  render();
+}
+
+el('weeksDown').onclick = () => updateWeeks(state.contributedWeeks - 4);
+el('weeksUp').onclick = () => updateWeeks(state.contributedWeeks + 4);
+el('weeks').oninput = () => {
+  const v = Number(el('weeks').value);
+  if (Number.isFinite(v) && v >= 0) updateWeeks(v);
+};
+el('weeks').onblur = () => { el('weeks').value = String(state.contributedWeeks); };
+el('weeksRange').oninput = () => updateWeeks(Number(el('weeksRange').value));
+
+el('inspectMonthRange').oninput = () => {
+  state = normalizeConfig({ ...state, inspectMonth: Number(el('inspectMonthRange').value) });
+  saveState();
+  render();
+};
+
+// Direct click/tap scrubbing on the SVG bar chart
+function scrubSvg(clientX) {
+  const svg = el('naspiSvg');
+  if (!svg) return;
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) return;
+  const svgX = ((clientX - rect.left) / rect.width) * 640;
+  const t = Math.max(0, Math.min(1, (svgX - 56) / (640 - 56 - 18)));
+  const month = Math.min(24, Math.max(1, Math.floor(t * 24) + 1));
+  state = normalizeConfig({ ...state, inspectMonth: month });
+  saveState();
+  render();
+}
+
+el('naspiSvg').addEventListener('pointerdown', e => {
+  scrubSvg(e.clientX);
+});
+
+el('copySummary').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = computeNaspiSchedule(state);
+  const sel = res.selectedEntry;
+  const text = t.summaryTemplate
+    .replace('{year}', res.constants.year)
+    .replace('{wage}', formatEur(state.avgGrossMonthly))
+    .replace('{weeks}', String(state.contributedWeeks))
+    .replace('{age}', state.ageGroup === '55plus' ? t.age55Plus : t.ageUnder55)
+    .replace('{initial}', res.eligible ? formatEur(res.initialMonthly) : formatEur(0))
+    .replace('{months}', res.eligible ? formatNumber(res.durationMonthsExact, 1) : '0')
+    .replace('{benefitWeeks}', res.eligible ? formatNumber(res.durationWeeks, res.durationWeeks % 1 ? 1 : 0) : '0')
+    .replace('{selMonth}', sel ? String(sel.month) : '1')
+    .replace('{selAmount}', sel ? formatEur(sel.payout) : formatEur(0))
+    .replace('{total}', formatEur(res.totalGross));
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? t.copied : t.copyFallback);
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+// Global keyboard shortcut '?' to open Help when not typing in an input
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+// Global error boundary fallback
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'it-naspi-calc-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
