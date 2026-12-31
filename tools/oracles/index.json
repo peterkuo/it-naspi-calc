@@ -1,0 +1,712 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "it-naspi-calc",
+  "cases": [
+    {
+      "id": "IT-NASPI-2026-SPOT1-WAGE-1200",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1-INPS-2026",
+        "Circolare-INPS-4-2026"
+      ],
+      "input": {
+        "avgGrossMonthly": "1200",
+        "contributedWeeks": "104",
+        "ageGroup": "under55",
+        "inspectMonth": "6"
+      },
+      "expected": {
+        "initialMonthlyCents": "90000",
+        "capped": false,
+        "tierCode": "base75",
+        "eligible": true,
+        "durationWeeksTenths": "520",
+        "durationMonthsExactCent": "1200",
+        "m6FullRateCents": "87300",
+        "selectedPayoutCents": "87300",
+        "totalGrossCents": "1008769"
+      },
+      "derivation": [
+        "1,200.00 <= 2026 threshold 1,456.72 -> 75% * 1,200.00 = EUR 900.00 (90,000 cents)",
+        "104 contributed wks / 2 = 52.0 benefit wks = 12.00 months (52 / (52/12))",
+        "Under 55 month 6 décalage: 900.00 * 0.97 = EUR 873.00 (87,300 cents)"
+      ]
+    },
+    {
+      "id": "IT-NASPI-2026-SPOT2-THRESHOLD-1456-72",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1-INPS-2026",
+        "Circolare-INPS-4-2026"
+      ],
+      "input": {
+        "avgGrossMonthly": "1456.72",
+        "contributedWeeks": "104",
+        "ageGroup": "under55",
+        "inspectMonth": "1"
+      },
+      "expected": {
+        "initialMonthlyCents": "109254",
+        "rawMonthlyCents": "109254",
+        "capped": false,
+        "tierCode": "base75",
+        "statusCode": "base75"
+      },
+      "derivation": [
+        "Exact 2026 statutory threshold: 1,456.72 * 0.75 = 1,092.5400 exact -> EUR 1,092.54 (109,254 cents)"
+      ]
+    },
+    {
+      "id": "IT-NASPI-2026-SPOT3-WAGE-2000",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1-INPS-2026",
+        "LAW-SPEC-S2-DLgs-22-2015"
+      ],
+      "input": {
+        "avgGrossMonthly": "2000",
+        "contributedWeeks": "208",
+        "ageGroup": "under55",
+        "inspectMonth": "6"
+      },
+      "expected": {
+        "rawMonthlyCents": "122836",
+        "initialMonthlyCents": "122836",
+        "capped": false,
+        "tierCode": "excess25",
+        "durationWeeksTenths": "1040",
+        "durationMonthsExactCent": "2400",
+        "totalSlots": "24",
+        "decalageStartMonth": "6",
+        "decalageApplied": true,
+        "m5FullRateCents": "122836",
+        "m6FullRateCents": "119151",
+        "m7FullRateCents": "115576",
+        "m24FullRateCents": "68863",
+        "finalFullRateCents": "68863",
+        "selectedPayoutCents": "119151",
+        "totalGrossCents": "2359292"
+      },
+      "derivation": [
+        "2026 threshold 1,456.72 * 0.75 = 1,092.54; excess (2,000.00 - 1,456.72) = 543.28 * 0.25 = 135.82",
+        "Total month 1 gross = 1,092.54 + 135.82 = EUR 1,228.36 (122,836 cents) < cap 1,584.70",
+        "Month 5 full = EUR 1,228.36; Month 6 (-3%) = round_half_up(122836 * 97 / 100) = 119,151 (EUR 1,191.51)",
+        "Month 7 (-5.91%) = round_half_up(122836 * 9409 / 10000) = 115,576 (EUR 1,155.76); 208 wks -> 24.00 mo"
+      ]
+    },
+    {
+      "id": "IT-NASPI-2026-SPOT4-CAP-4000",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1-INPS-2026",
+        "Circolare-INPS-4-2026"
+      ],
+      "input": {
+        "avgGrossMonthly": "4000",
+        "contributedWeeks": "208",
+        "ageGroup": "under55",
+        "inspectMonth": "6"
+      },
+      "expected": {
+        "rawMonthlyCents": "172836",
+        "initialMonthlyCents": "158470",
+        "capped": true,
+        "tierCode": "capped",
+        "m6FullRateCents": "153716",
+        "totalGrossCents": "3043711"
+      },
+      "derivation": [
+        "Raw: 1,092.54 + (4,000.00 - 1,456.72) * 0.25 = 1,092.54 + 635.82 = EUR 1,728.36",
+        "Capped at 2026 INPS massimale EUR 1,584.70 (158,470 cents)",
+        "Month 6 (-3%): round_half_up(158470 * 97 / 100) = 153,716 (EUR 1,537.16)"
+      ]
+    },
+    {
+      "id": "IT-NASPI-2026-SPOT5-DECALAGE-1000-24M",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1-INPS-2026",
+        "LAW-SPEC-S2-DLgs-22-2015"
+      ],
+      "input": {
+        "avgGrossMonthly": "1333.33",
+        "contributedWeeks": "208",
+        "ageGroup": "under55",
+        "inspectMonth": "6"
+      },
+      "expected": {
+        "initialMonthlyCents": "100000",
+        "durationMonthsExactCent": "2400",
+        "m6FullRateCents": "97000",
+        "selectedPayoutCents": "97000",
+        "m6RedPctCent": "300"
+      },
+      "derivation": [
+        "Wage 1,333.33 * 0.75 = 999.9975 -> HALF_UP EUR 1,000.00 (100,000 cents)",
+        "1st month of -3% décalage (Month 6 under 55) = 1,000.00 * 0.97 = EUR 970.00 (97,000 cents)",
+        "208 contributed weeks / 2 = 104 benefit weeks = max 24.00 months"
+      ]
+    },
+    {
+      "id": "IT-NASPI-2026-ELIG-12W-INELIGIBLE",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S2-DLgs-22-2015"
+      ],
+      "input": {
+        "avgGrossMonthly": "2000",
+        "contributedWeeks": "12",
+        "ageGroup": "under55",
+        "inspectMonth": "1"
+      },
+      "expected": {
+        "eligible": false,
+        "statusCode": "ineligible",
+        "initialMonthlyCents": "122836",
+        "durationWeeksTenths": "0",
+        "durationMonthsExactCent": "0",
+        "totalSlots": "0",
+        "decalageApplied": false,
+        "totalGrossCents": "0",
+        "selectedPayoutCents": "0"
+      },
+      "derivation": [
+        "12 contributed weeks < 13-week statutory minimum -> ineligible, 0 benefit weeks, EUR 0.00 total payout"
+      ]
+    },
+    {
+      "id": "IT-NASPI-2026-ELIG-13W-MINIMUM",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S2-DLgs-22-2015",
+        "it-naspi-calc/docs/review.local/CODEX-REVIEW.md"
+      ],
+      "input": {
+        "avgGrossMonthly": "2000",
+        "contributedWeeks": "13",
+        "ageGroup": "under55",
+        "inspectMonth": "2"
+      },
+      "expected": {
+        "eligible": true,
+        "statusCode": "excess25",
+        "initialMonthlyCents": "122836",
+        "durationWeeksTenths": "65",
+        "durationMonthsExactCent": "150",
+        "totalSlots": "2",
+        "decalageApplied": false,
+        "m1PayoutCents": "122836",
+        "m2FracCent": "50",
+        "m2PayoutCents": "61418",
+        "totalGrossCents": "184254"
+      },
+      "derivation": [
+        "13 wks >= minimum -> eligible; 13 / 2 = 6.5 benefit weeks = 1.50 exact months (13 * 3 / 26)",
+        "Month 1 = EUR 1,228.36; Month 2 (0.50 mo) = EUR 614.18 -> Total = EUR 1,842.54 (184,254 cents)"
+      ]
+    },
+    {
+      "id": "IT-NASPI-2026-55PLUS-MONTH8-DECALAGE",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1-INPS-2026",
+        "LAW-SPEC-S2-DLgs-22-2015"
+      ],
+      "input": {
+        "avgGrossMonthly": "2000",
+        "contributedWeeks": "208",
+        "ageGroup": "55plus",
+        "inspectMonth": "8"
+      },
+      "expected": {
+        "decalageStartMonth": "8",
+        "decalageApplied": true,
+        "m6FullRateCents": "122836",
+        "m7FullRateCents": "122836",
+        "m8FullRateCents": "119151",
+        "m8RedPctCent": "300",
+        "selectedPayoutCents": "119151",
+        "totalGrossCents": "2465108"
+      },
+      "derivation": [
+        "Age 55+ defers décalage start to Month 8: Months 1–7 stay at 100% (EUR 1,228.36)",
+        "Month 8 applies first -3% step: round_half_up(122836 * 97 / 100) = EUR 1,191.51"
+      ]
+    },
+    {
+      "id": "IT-NASPI-2026-PARTIAL-56W-MONTH7",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S2-DLgs-22-2015"
+      ],
+      "input": {
+        "avgGrossMonthly": "2000",
+        "contributedWeeks": "56",
+        "ageGroup": "under55",
+        "inspectMonth": "7"
+      },
+      "expected": {
+        "durationWeeksTenths": "280",
+        "durationMonthsExactCent": "646",
+        "totalSlots": "7",
+        "m7FracCent": "46",
+        "m7FullRateCents": "115576",
+        "m7PayoutCents": "53343",
+        "totalGrossCents": "786674"
+      },
+      "derivation": [
+        "56 wks / 2 = 28 benefit wks; 28 / (52/12) = 84/13 = 6.461538... -> 6.46 months (7 slots)",
+        "Month 7 exact fraction = 12/26 = 6/13 (displayed 0.46 mo); full rate = EUR 1,155.76",
+        "Exact payout = round_half_up(115576 * 12 / 26) = 53,343 cents (EUR 533.43)"
+      ]
+    },
+    {
+      "id": "IT-NASPI-2026-PRESET-3200-UNCAPPED",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1-INPS-2026"
+      ],
+      "input": {
+        "avgGrossMonthly": "3200",
+        "contributedWeeks": "208",
+        "ageGroup": "under55",
+        "inspectMonth": "6"
+      },
+      "expected": {
+        "initialMonthlyCents": "152836",
+        "capped": false,
+        "tierCode": "excess25",
+        "m6FullRateCents": "148251",
+        "totalGrossCents": "2935500"
+      },
+      "derivation": [
+        "1,456.72 * 0.75 + (3,200 - 1,456.72) * 0.25 = 1,092.54 + 435.82 = EUR 1,528.36 (< EUR 1,584.70 cap)"
+      ]
+    },
+    {
+      "id": "IT-NASPI-2026-EXACT-CAP-3425-36",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1-INPS-2026"
+      ],
+      "input": {
+        "avgGrossMonthly": "3425.36",
+        "contributedWeeks": "208",
+        "ageGroup": "under55",
+        "inspectMonth": "1"
+      },
+      "expected": {
+        "rawMonthlyCents": "158470",
+        "initialMonthlyCents": "158470",
+        "capped": false,
+        "tierCode": "excess25"
+      },
+      "derivation": [
+        "1,092.54 + (3,425.36 - 1,456.72) * 0.25 = 1,092.54 + 492.16 = EUR 1,584.70 exact (reaches cap without exceeding)"
+      ]
+    },
+    {
+      "id": "IT-NASPI-2025-THRESHOLD-1436-61",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "it-naspi-2025",
+      "evaluationDate": "2025-06-01",
+      "sourceRefs": [
+        "Circolare-INPS-25-2025"
+      ],
+      "input": {
+        "avgGrossMonthly": "1436.61",
+        "contributedWeeks": "104",
+        "ageGroup": "under55",
+        "inspectMonth": "1"
+      },
+      "expected": {
+        "initialMonthlyCents": "107746",
+        "capped": false,
+        "tierCode": "base75"
+      },
+      "derivation": [
+        "2025 INPS threshold: 1,436.61 * 0.75 = 1,077.4575 -> HALF_UP EUR 1,077.46 (107,746 cents)"
+      ]
+    },
+    {
+      "id": "IT-NASPI-2025-WAGE-2000-104W",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-naspi-2025",
+      "evaluationDate": "2025-06-01",
+      "sourceRefs": [
+        "Circolare-INPS-25-2025"
+      ],
+      "input": {
+        "avgGrossMonthly": "2000",
+        "contributedWeeks": "104",
+        "ageGroup": "under55",
+        "inspectMonth": "6"
+      },
+      "expected": {
+        "initialMonthlyCents": "121831",
+        "capped": false,
+        "tierCode": "excess25",
+        "m6FullRateCents": "118176",
+        "totalGrossCents": "1365549"
+      },
+      "derivation": [
+        "2025: 1,436.61 * 0.75 + (2,000 - 1,436.61) * 0.25 = 1,077.4575 + 140.8475 = 1,218.305 -> HALF_UP EUR 1,218.31"
+      ]
+    },
+    {
+      "id": "IT-NASPI-2025-CAP-4000",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "it-naspi-2025",
+      "evaluationDate": "2025-06-01",
+      "sourceRefs": [
+        "Circolare-INPS-25-2025"
+      ],
+      "input": {
+        "avgGrossMonthly": "4000",
+        "contributedWeeks": "208",
+        "ageGroup": "under55",
+        "inspectMonth": "6"
+      },
+      "expected": {
+        "initialMonthlyCents": "156282",
+        "capped": true,
+        "tierCode": "capped",
+        "m6FullRateCents": "151594",
+        "totalGrossCents": "3001687"
+      },
+      "derivation": [
+        "2025 raw exceeds EUR 1,562.82 massimale -> capped at 156,282 cents (Circolare INPS n. 25/2025)"
+      ]
+    },
+    {
+      "id": "IT-NASPI-ZERO-WAGE",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-S1-INPS-2026"
+      ],
+      "input": {
+        "avgGrossMonthly": "0",
+        "contributedWeeks": "208",
+        "ageGroup": "under55",
+        "inspectMonth": "1"
+      },
+      "expected": {
+        "initialMonthlyCents": "0",
+        "tierCode": "zero",
+        "statusCode": "zero",
+        "eligible": true,
+        "totalGrossCents": "0"
+      },
+      "derivation": [
+        "EUR 0.00 reference wage produces EUR 0.00 benefit with statusCode = \"zero\""
+      ]
+    },
+    {
+      "id": "IT-NASPI-FLOAT-BUG-2-90-HALF-UP",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-Rounding-r2-HALF_UP"
+      ],
+      "input": {
+        "avgGrossMonthly": "2.90",
+        "contributedWeeks": "208",
+        "ageGroup": "under55",
+        "inspectMonth": "1"
+      },
+      "expected": {
+        "initialMonthlyCents": "218",
+        "tierCode": "base75"
+      },
+      "derivation": [
+        "Exact HALF_UP: 2.90 * 0.75 = 2.175 -> EUR 2.18 (218 cents); fixes legacy IEEE-754 float bug giving 2.17"
+      ]
+    },
+    {
+      "id": "IT-NASPI-FLOAT-BUG-2-50-DECALAGE",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "it-naspi-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "LAW-SPEC-Rounding-r2-HALF_UP"
+      ],
+      "input": {
+        "avgGrossMonthly": "3.33",
+        "contributedWeeks": "208",
+        "ageGroup": "under55",
+        "inspectMonth": "6"
+      },
+      "expected": {
+        "initialMonthlyCents": "250",
+        "m6FullRateCents": "243",
+        "selectedPayoutCents": "243"
+      },
+      "derivation": [
+        "3.33 * 0.75 = 2.4975 -> EUR 2.50 (250 cents); Month 6 décalage: 2.50 * 0.97 = 2.425 -> HALF_UP EUR 2.43 (fixes legacy float 2.42)"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "IT-NASPI-AMOUNT-001: EUR monthly wage with 2 decimal digits, dot decimal, non-negative up to 10,000.00",
+      "digits": 2,
+      "decimal": ".",
+      "allowGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "1000000",
+      "grouped": [
+        "1,200.00",
+        null
+      ],
+      "extra": [
+        [
+          "1456.72",
+          145672
+        ],
+        [
+          "10000",
+          1000000
+        ],
+        [
+          "10000.01",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "1,5",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "avgGrossMonthlyField": {
+        "basis": "IT-NASPI-FIELD-WAGE-001: Invalid wage retracts initialMonthlyCents and recovers cleanly",
+        "field": "avgGrossMonthly",
+        "outputId": "initialMonthlyCents",
+        "valid": [
+          "2000",
+          122836
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "1.234",
+            null
+          ],
+          [
+            "1,200",
+            null
+          ],
+          [
+            "10000.01",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "2000",
+            122836
+          ]
+        ]
+      },
+      "contributedWeeksField": {
+        "basis": "IT-NASPI-FIELD-WEEKS-001: Contributed weeks accepts integer 0..208 and retracts on decimals/out-of-range",
+        "field": "contributedWeeks",
+        "outputId": "totalGrossCents",
+        "valid": [
+          "208",
+          2359292
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "13.5",
+            null
+          ],
+          [
+            "209",
+            null
+          ],
+          [
+            "12",
+            0
+          ],
+          [
+            "13",
+            184254
+          ],
+          [
+            "208",
+            2359292
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "eligibilityWeeksBoundary": {
+        "basis": "IT-NASPI-BOUNDARY-13W: D.Lgs. 22/2015 minimum 13 contributed weeks",
+        "field": "contributedWeeks",
+        "outputId": "eligible",
+        "before": [
+          {
+            "contributedWeeks": "12"
+          },
+          false
+        ],
+        "at": [
+          {
+            "contributedWeeks": "13"
+          },
+          true
+        ],
+        "after": [
+          {
+            "contributedWeeks": "14"
+          },
+          true
+        ]
+      },
+      "statutoryYearCapBoundary": {
+        "basis": "IT-NASPI-BOUNDARY-YEAR: Circolare INPS n. 25/2025 vs n. 4/2026 monthly cap transition",
+        "field": "avgGrossMonthly",
+        "outputId": "initialMonthlyCents",
+        "before": [
+          {
+            "evaluationDate": "2025-12-31",
+            "avgGrossMonthly": "4000"
+          },
+          156282
+        ],
+        "at": [
+          {
+            "evaluationDate": "2026-01-01",
+            "avgGrossMonthly": "4000"
+          },
+          158470
+        ],
+        "after": [
+          {
+            "evaluationDate": "2026-12-31",
+            "avgGrossMonthly": "4000"
+          },
+          158470
+        ]
+      },
+      "threshold2026TierBoundary": {
+        "basis": "IT-NASPI-BOUNDARY-THRESHOLD: EUR 1,456.72 switches from base75 to excess25",
+        "field": "avgGrossMonthly",
+        "outputId": "tierCode",
+        "before": [
+          {
+            "avgGrossMonthly": "1456.71"
+          },
+          "base75"
+        ],
+        "at": [
+          {
+            "avgGrossMonthly": "1456.72"
+          },
+          "base75"
+        ],
+        "after": [
+          {
+            "avgGrossMonthly": "1456.73"
+          },
+          "excess25"
+        ]
+      },
+      "decalageStartAgeBoundary": {
+        "basis": "IT-NASPI-BOUNDARY-AGE: Under 55 starts month 6 vs 55+ starts month 8",
+        "field": "ageGroup",
+        "outputId": "m6FullRateCents",
+        "before": [
+          {
+            "ageGroup": "under55",
+            "avgGrossMonthly": "2000",
+            "contributedWeeks": "208"
+          },
+          119151
+        ],
+        "at": [
+          {
+            "ageGroup": "55plus",
+            "avgGrossMonthly": "2000",
+            "contributedWeeks": "208"
+          },
+          122836
+        ],
+        "after": [
+          {
+            "ageGroup": "55plus",
+            "avgGrossMonthly": "4000",
+            "contributedWeeks": "208"
+          },
+          158470
+        ]
+      }
+    }
+  }
+}

@@ -1,8 +1,8 @@
 'use strict';
 
 const el = id => document.getElementById(id);
-const storageKey = 'it-naspi-calc.language';
-const stateKey = 'it-naspi-calc.state.v1';
+const storageKey = STORAGE_KEYS.language;
+const stateKey = STORAGE_KEYS.stateV1;
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
@@ -10,12 +10,23 @@ const toastText = el('toastText');
 const undoBtn = el('undoBtn');
 
 const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
+  schemaVersion: 2,
   year: '2026',
   avgGrossMonthly: 2000,
   contributedWeeks: 208,
   ageGroup: 'under55',
   inspectMonth: 6
+});
+
+const stateStore = CalculatorKit.createRevisionSafeStorage({
+  appId: 'it-naspi-calc',
+  legacyKey: STORAGE_KEYS.stateV1,
+  v2Key: STORAGE_KEYS.stateV2,
+  targetSchemaVersion: 2,
+  defaultState: DEFAULT_STATE,
+  validateV2: isValidStateV2,
+  transformV1ToV2,
+  projectV2ToV1
 });
 
 let state = loadState();
@@ -50,11 +61,8 @@ function showToast(message, options = {}) {
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
+    const loaded = stateStore.load();
+    return normalizeConfig(loaded.state || DEFAULT_STATE);
   } catch {
     return normalizeConfig(DEFAULT_STATE);
   }
@@ -62,9 +70,36 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+    const nextV2 = { ...state, schemaVersion: 2 };
+    const res = stateStore.save(nextV2);
+    if (res && !res.saved && res.conflict && res.externalState) {
+      state = normalizeConfig(res.externalState);
+    }
   } catch {
     // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+function renderLawNotice() {
+  const code = currentLang();
+  const t = messages[code];
+  const warning = el('lawWarning');
+  if (warning) {
+    const status = checkReviewDue(new Date());
+    warning.hidden = !status.due;
+    if (status.due) {
+      warning.textContent = t.lawWarningText
+        .replace('{due}', LAW_META.reviewDue)
+        .replace('{year}', String(LAW_META.taxYear));
+    }
+  }
+  const sourceMeta = el('lawSourceMeta');
+  if (sourceMeta) {
+    sourceMeta.textContent = t.lawSourceMeta
+      .replace('{authority}', LAW_META.authority)
+      .replace('{from}', LAW_META.effectiveFrom)
+      .replace('{to}', LAW_META.effectiveTo)
+      .replace('{due}', LAW_META.reviewDue);
   }
 }
 
@@ -123,6 +158,7 @@ function translate() {
     const params = new URLSearchParams({ app: 'it-naspi-calc', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  renderLawNotice();
   render();
 }
 
@@ -285,6 +321,19 @@ function renderChart(result) {
         'font-weight': m === selectedMonth ? 700 : 500
       }, 'M' + m));
     }
+
+    if (entry && result.decalageApplied && m === result.decalageStartMonth) {
+      const markerX = x + barW / 2;
+      const markerY = Math.max(pad.top + 10, yOf(entry.fullRate) - 6);
+      nodes.push(svgEl('text', {
+        x: markerX.toFixed(1),
+        y: markerY.toFixed(1),
+        'text-anchor': 'middle',
+        fill: '#9a5b13',
+        'font-size': 9.5,
+        'font-weight': 700
+      }, '−3%'));
+    }
   }
 
   svg.replaceChildren(...nodes);
@@ -341,13 +390,16 @@ function render() {
   // Inputs sync
   const wageInput = el('wage');
   if (document.activeElement !== wageInput) wageInput.value = String(state.avgGrossMonthly);
-  el('wageRange').value = String(Math.min(4500, Math.max(400, state.avgGrossMonthly)));
+  syncAmountRange(el('wageRange'), state.avgGrossMonthly, 0, Math.min(10000, Math.max(4500, state.avgGrossMonthly + 50)), 50);
 
   const weeksInput = el('weeks');
   if (document.activeElement !== weeksInput) weeksInput.value = String(state.contributedWeeks);
   el('weeksRange').value = String(state.contributedWeeks);
   const benefitWks = result.eligible ? formatNumber(result.durationWeeks, result.durationWeeks % 1 ? 1 : 0) : '0';
-  el('weeksHint').textContent = t.weeksHint.replace('{wks}', benefitWks);
+  const benefitMos = result.eligible ? formatNumber(result.durationMonthsExact, 1) : '0.0';
+  el('weeksHint').textContent = t.weeksHint
+    .replace('{wks}', benefitWks)
+    .replace('{months}', benefitMos);
 
   // Month inspector & breakdown
   const maxSlot = Math.max(1, result.schedule.length || 1);
@@ -556,3 +608,17 @@ window.addEventListener('unhandledrejection', () => {
 });
 
 translate();
+
+// Anchor the original step at the accepted amount. Keep the window while
+// dragging so the opposite arrow can return to the starting amount.
+function syncAmountRange(range, value, low, high, step) {
+  const ticks = n => Math.floor(n / step + 1e-8);
+  const offset = (value - Number(range.min)) / step;
+  if (Number(range.step) !== step || value < Number(range.min) ||
+      value > Number(range.max) || Math.abs(offset - Math.round(offset)) > 1e-8) {
+    range.step = String(step);
+    range.min = String(+(value - Math.max(0, ticks(value - low)) * step).toFixed(8));
+    range.max = String(+(value + Math.max(0, ticks(high - value)) * step).toFixed(8));
+  }
+  range.value = String(value);
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-region="IT" lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -39,12 +41,15 @@
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
 
-    <section class="card hero-card" aria-live="polite">
+    <p id="lawWarning" class="law-warning" role="status" hidden></p>
+
+    <div class="workspace-grid">
+      <div class="layout-left">
+        <section class="card hero-card" aria-live="polite">
       <div class="hero-head">
         <span class="label" data-text="heroLabel">Initial monthly NASpI (gross)</span>
         <span id="statusPill" class="status-pill" data-status="ok">75% + 25% formula</span>
@@ -115,8 +120,10 @@
         </div>
       </div>
     </section>
+      </div>
 
-    <section class="card chart-card">
+      <div class="layout-right">
+        <section class="card chart-card">
       <div class="chart-head">
         <h2 class="chart-title" data-text="chartTitle">Monthly benefit &amp; −3% décalage schedule</h2>
         <div class="legend" dir="ltr">
@@ -163,6 +170,8 @@
       </div>
       <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
     </section>
+      </div>
+    </div>
   </main>
 
   <dialog aria-labelledby="guide">
@@ -170,6 +179,7 @@
       <h2 id="guide" data-text="help">Help &amp; INPS Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <select id="language" aria-label="Language"></select>
 
     <button id="share" type="button" class="btn-secondary share-top">
       <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
@@ -179,6 +189,7 @@
     <section class="help-section">
       <h3 data-text="formulaHeading">Calculation Rules &amp; Official Constants (2025–2026)</h3>
       <p data-text="formulaBody"></p>
+      <p id="lawSourceMeta" class="law-source"></p>
     </section>
 
     <section class="help-section">

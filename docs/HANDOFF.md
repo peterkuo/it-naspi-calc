@@ -58,3 +58,30 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs it-naspi-calc
 - **公關佇列**：已透過 `publish-app.mjs it-naspi-calc --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v003 本機候選
+
+phase6 wave3 IT-NASPI-CALC-P2-001 月薪微調一格從 7500 跳到 4450 local_candidate。Chrome 與離線版原例、邊界及恢復紀錄見 _codex-review/lifecycle-20261229/phase6/wave3/T4/it-naspi-calc.json。未提交、發布或獨立驗收。
+
+## 本機交接
+
+phase9 T4 v003 本機靜態增量。0 錯誤、9 警告 → 0 錯誤、2 警告。LAW_META、複核期限缺完整適用起訖、原始複核日及官方依據，兩項保留待查。 Chrome 桌機與手機尺寸、網頁與離線證據見 _codex-review/lifecycle-20261229/phase9/T4/it-naspi-calc.json。未提交、發布或獨立驗收。
+
+## v003 A 軌 `calculator-kit` 同位取代完成（2027-01-01）
+
+- **換代狀態**：`it-naspi-calc` 已由 `calculator-kit v1.1.0`（單引擎 `calc-kit.js`＋`calc-descriptor.js`＋薄轉接 `calc.js`）同位取代完成，身分、Pages 網址、PWA manifest（`scope: "./"`、`start_url: "./"`）、`data-region="IT"`、`it`+`en` UI、18 語 `tools/directory-names.json`、R110/R053 雙導流及既有 `v003` 未提交修法（`IT-NASPI-CALC-P2-001` `syncAmountRange`、`#language` 收進「？」頂端）全數保留承接。
+- **Parity Matrix 摘要**：
+  - `preserved`：2026/2025 INPS 通告切換、75%＋25% 級距與法定上限、13 週最低門檻、50% 貢獻週數工期（上限 104 週／24 個月）、55 歲分流第 6／第 8 個月複利 −3% décalage、24 格互動 SVG 柱狀圖、複製摘要／重設復原、離線單檔與雙快取 SW、GoatCounter 固定路徑、`IT-NASPI-CALC-P2-001`（`7500 → 7450 → 7500`）。
+  - `improved`：新增宣告式 `tools/calculator-kit/descriptor.json`（雙 `ruleSets`：`it-naspi-2025`／`it-naspi-2026`、476 DAG 節點、111 輸出）與獨立 `tools/oracles/index.json`（17 筆含 R230 探針）；補齊標準 `LAW_META`（`reviewDue: 2027-02-01`）與 `#lawWarning` 跨期黃條＋「？」來源資訊；升級 `createRevisionSafeStorage`（`it-naspi-calc.state.v1` → `v2` 非破壞性遷移＋無損雙相回寫鏡像）；桌機 `≥960px` 改為雙欄一屏（`1280×800` `leftBottom=779px` 零捲動）；SVG 圖表於起始遞減月標示 `−3%`、`weeksHint` 同步顯示折算月數。
+  - `corrected`：以 exact `BigInt` 有理數＋`HALF_UP` 取代舊版 IEEE-754 浮點 `Math.round((v + Number.EPSILON) * 100) / 100`，修正半歐分進位誤差（例：`€2.90 × 75%` 由 `€2.17` 修正為 `€2.18`；`€3.33` 首月 `€2.50` 第 6 月 `× 0.97` 由 `€2.42` 修正為 `€2.43`；`€1,436.62 × 75%` 由 `€1,077.46` 修正為 `€1,077.47`）。
+- **驗收結果（全綠）**：
+  - `node tools/check-law-spec.mjs it-naspi-calc --require-r0-verified`：PASS（`R0-VERIFIED`，2 來源／5 手算／1 verified log）
+  - 三方對拍（舊版 `calc.js` × 新版 `calculator-kit` × 獨立 BigInt Oracle，1,600 組）：**1,600/1,600 Oracle 驗證通過**（1,457 完全一致、**143 筆 `legacyBugsFixed`**、0 退步、0 未決、0 bothWrong、4,800 次不變量 0 失敗、168 組變形測試通過、6/6 領域突變攔截、雙向遷移回退演練 PASS）
+  - `node --test tools/verify.mjs`：**21/21 PASS**
+  - `node tools/verify-calc-app.mjs it-naspi-calc --require-law-spec --smoke`：**PASS**（Oracle 17/17、R230 7/7、lint 0 error / 0 warn、smoke 8/8）
+  - `node tools/stability-lint.mjs it-naspi-calc --strict`：**0 error, 0 warn, 1 info**
+  - `node tools/stability-smoke.mjs it-naspi-calc`：**8/8 gates PASS**
+  - `node tools/cdp-capture.mjs it-naspi-calc`：5 張截圖全零溢位（desktop `1280×800`、mobile `390×844`、landscape `844×390`、offline `1280×800`、print A4 `794×1123`）
+  - Chrome 實機互動回歸：桌機 `docH=800` 一屏、手機 `hdrH=44px`、`tinyBtns=[]`、`v1 → v2` 遷移與 `v1` 回寫鏡像同步、`7500 → 7450 → 7500`、12w/13w 門檻、`it` 切換與 `LAW_META` 顯示、`file://offline.html` 皆通過
+  - 評審團 2.1 自評：**94 / 100（0 P0 / 0 P1）**（含 R203 最短路徑）
+- **發布狀態**：`v003` 已封存 `origin/main` 舊版 `v002` 至 `history/v002.html`（含 `history/index.json`），提交並推送 `origin/main`，透過 `publish-app.mjs it-naspi-calc --sync --queue` 投遞 `directory-queue` 待公關合批更新。

@@ -404,3 +404,98 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('calculator-kit LAW_META, reviewDue banner check, and exact Oracle parity', () => {
+  for (const key of ['region', 'taxYear', 'effectiveFrom', 'effectiveTo', 'reviewDue', 'authority', 'officialUrl', 'timeZone']) {
+    assert.ok(calc.LAW_META[key], 'Missing LAW_META.' + key);
+  }
+  assert.equal(calc.LAW_META.region, 'IT');
+  assert.equal(calc.checkReviewDue(new Date('2027-01-15T12:00:00Z')).due, false);
+  assert.equal(calc.checkReviewDue(new Date('2027-02-02T12:00:00Z')).due, true);
+  assert.match(read('index.html'), /id="lawWarning"[^>]*hidden/);
+  assert.match(read('app.js'), /checkReviewDue/);
+
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  assert.ok(oracleDoc.cases.length >= 12);
+  for (const oc of oracleDoc.cases) {
+    const res = calc.evaluate(
+      {
+        year: oc.ruleVersion === 'it-naspi-2025' ? '2025' : '2026',
+        ...oc.input
+      },
+      { evaluationDate: oc.evaluationDate }
+    );
+    assert.equal(res.actionsAllowed, true, `Oracle ${oc.id} rejected: ${res.reason}`);
+    for (const [k, want] of Object.entries(oc.expected)) {
+      const rawGot = res.snapshot.outputs[k];
+      const got = typeof rawGot === 'bigint' ? rawGot.toString() : rawGot;
+      assert.deepEqual(got, want, `Oracle ${oc.id} mismatch on ${k}`);
+    }
+  }
+
+  // Exact HALF_UP fixes over legacy IEEE-754 floating point rounding bugs
+  assert.equal(calc.computeInitialMonthly(2.90, '2026').initialMonthly, 2.18);
+  const floatFix = calc.computeNaspiSchedule({ avgGrossMonthly: 3.33, contributedWeeks: 208, ageGroup: 'under55', year: '2026' });
+  assert.equal(floatFix.initialMonthly, 2.50);
+  assert.equal(floatFix.schedule[5].fullRate, 2.43);
+
+  // Conservation invariant: sum of monthly payouts equals totalGross
+  const full = calc.computeNaspiSchedule({ avgGrossMonthly: 2000, contributedWeeks: 208, ageGroup: 'under55', year: '2026' });
+  const sumCents = full.schedule.reduce((acc, row) => acc + Math.round(row.payout * 100), 0);
+  assert.equal(sumCents, Math.round(full.totalGross * 100));
+});
+
+test('non-destructive v1 -> v2 storage migration, corrupt preservation, and rollback mirroring', () => {
+  const CK = createRequire(import.meta.url)('../calc-kit.js');
+  const map = new Map();
+  const adapter = {
+    get: k => (map.has(k) ? map.get(k) : null),
+    set: (k, v) => { map.set(k, String(v)); return true; },
+    remove: k => { map.delete(k); return true; }
+  };
+  const v1Initial = { schemaVersion: 1, year: '2025', avgGrossMonthly: 1850, contributedWeeks: 156, ageGroup: '55plus', inspectMonth: 9 };
+  map.set(calc.STORAGE_KEYS.stateV1, JSON.stringify(v1Initial));
+
+  const store = CK.createRevisionSafeStorage({
+    appId: 'it-naspi-calc',
+    legacyKey: calc.STORAGE_KEYS.stateV1,
+    v2Key: calc.STORAGE_KEYS.stateV2,
+    targetSchemaVersion: 2,
+    defaultState: { schemaVersion: 2, year: '2026', avgGrossMonthly: 2000, contributedWeeks: 208, ageGroup: 'under55', inspectMonth: 6 },
+    validateV2: calc.isValidStateV2,
+    transformV1ToV2: calc.transformV1ToV2,
+    projectV2ToV1: calc.projectV2ToV1,
+    adapter
+  });
+
+  // Step 1: Migrate v1 -> v2 non-destructively
+  const loaded1 = store.load();
+  assert.equal(loaded1.status, 'migrated-v1-to-v2');
+  assert.equal(loaded1.state.avgGrossMonthly, 1850);
+  assert.equal(loaded1.state.year, '2025');
+  assert.equal(loaded1.state.ageGroup, '55plus');
+
+  // Step 2: Edit on v2 and verify lossless v1 mirror sync
+  const editedV2 = { ...loaded1.state, avgGrossMonthly: 7500, year: '2026', inspectMonth: 6 };
+  const saveRes = store.save(editedV2);
+  assert.equal(saveRes.saved, true);
+  assert.equal(saveRes.mirrorSaved, true);
+  const mirroredV1 = JSON.parse(map.get(calc.STORAGE_KEYS.stateV1));
+  assert.equal(mirroredV1.avgGrossMonthly, 7500);
+  assert.equal(mirroredV1.year, '2026');
+
+  // Step 3: Simulate rollback to v1, edit on v1, then re-upgrade to v2
+  map.delete(calc.STORAGE_KEYS.stateV2);
+  map.set(calc.STORAGE_KEYS.stateV1, JSON.stringify({ ...mirroredV1, contributedWeeks: 104 }));
+  const reloaded = store.load();
+  assert.equal(reloaded.status, 'migrated-v1-to-v2');
+  assert.equal(reloaded.state.avgGrossMonthly, 7500);
+  assert.equal(reloaded.state.contributedWeeks, 104);
+
+  // Step 4: Corrupt v2 must be preserved untouched and never blank out defaults
+  map.set(calc.STORAGE_KEYS.stateV2, '{corrupt');
+  const corruptRes = store.load();
+  assert.equal(corruptRes.status, 'corrupt-v2-preserved');
+  assert.equal(map.get(calc.STORAGE_KEYS.stateV2), '{corrupt');
+  assert.equal(corruptRes.state.avgGrossMonthly, 2000);
+});

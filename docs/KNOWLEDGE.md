@@ -1,6 +1,6 @@
 # it-naspi-calc 專案知識庫
 
-> 最後壓縮日期：2026-12-27
+> 最後壓縮日期：2027-01-01
 > 本檔為 `it-naspi-calc` 專案專屬知識（純標準 Markdown、隨專案 Git 保存，換任何 AI 皆可無痛接手；壓縮後建議 ≤ 150 行）。完整規則見 `../webapp-kit/docs/KNOWLEDGE.md`。
 
 ## ⚠️ 待裁決衝突／待確認是否過時
@@ -32,6 +32,9 @@
 ### 關鍵決策
 - `2026-12-27`｜週數換算月數係數採 `52 / 12`（4.3333... 週/月）｜確保 `52 / 104 / 156 / 208` 貢獻週數對應整數 `6.0 / 12.0 / 18.0 / 24.0` 個月給付期，零散尾數週於最後一個月按比例 `fraction` 計算。
 - `2026-12-27`｜互動式 24 格月領柱狀圖｜直接點擊或滑動 SVG 柱狀圖／`#inspectMonthRange` 即可即時查看任意第 `m` 個月的實領毛額與累計遞減百分比。
+- `2027-01-01`｜A 軌 `calculator-kit` 單引擎取代與精確有理數｜`calc.js` 改為 `CalculatorKit.createCalculatorEngine(CalculatorDescriptor)` 薄轉接，宣告式 DAG 以 `97^s / 100^s`（`s=0..19`，最高 39 位數符合 `MAX_DECIMAL_DIGITS=40`）與 `lookup.exact` 計算 24 個月複利 −3% décalage（476 節點、深度遠低於 32），以 `BigInt HALF_UP` 修正舊版 IEEE-754 浮點半歐分進位誤差（1,600 組三方對拍抓出並修正 143 筆 `legacyBugsFixed`，0 退步）。
+- `2027-01-01`｜雙版本無損儲存與 `IT-NASPI-CALC-P2-001`｜採 `createRevisionSafeStorage` 將 `it-naspi-calc.state.v1` 非破壞性遷移至 `v2` 並雙相無損鏡像回寫 `v1`（退回舊版零遺失）；保留 `syncAmountRange` 動態錨定滑桿範圍（`7500 → 7450 → 7500` 不跳回 `4450`）；補齊標準 `LAW_META`（`reviewDue: 2027-02-01`）與 `#lawWarning` 跨期黃條。
+- `2027-01-01`｜桌機雙欄一屏排版｜`≥960px` 改為左（結果＋輸入）／右（24 格圖表＋明細＋複製重設）雙欄排版，使 `1280×800` 完整落於單屏內（`leftBottom=779px`），手機維持單欄與 `44px` 單行頂列。
 
 ### 🚫 故意不做／已否決方案
 - 不代算義大利 IRPEF 所得稅與地區附加稅預扣（因個人家庭扶養減免與全年累計所得因人而異），明示呈現結果為「稅前毛額（gross, before IRPEF）」。
